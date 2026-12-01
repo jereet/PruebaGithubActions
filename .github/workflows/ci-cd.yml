@@ -19,6 +19,23 @@ jobs:
         env:
           HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
         run: curl -fsS -X POST "$HOOK&ref=$GITHUB_SHA"
+    smoke:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Esperar la versión nueva
+        env:
+          URL: ${{ vars.SERVICE_URL }}
+          SHA: ${{ github.sha }}
+        run: |
+          for i in $(seq 1 30); do
+            COMMIT=$(curl -fsS "$URL/health" | grep -o '"commit":"[^"]*"' | cut -d'"' -f4 || true)
+            echo "intento $i: $COMMIT"
+            [ "$COMMIT" = "$SHA" ] && exit 0
+            sleep 20
+          done
+          echo "El deploy no llegó a la versión $SHA"
+          exit 1
   test:
     runs-on: ubuntu-latest
     strategy:
