@@ -10,6 +10,15 @@ permissions:
   contents: read
 
 jobs:
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Disparar deploy en Render
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: curl -fsS -X POST "$HOOK&ref=$GITHUB_SHA"
   test:
     runs-on: ubuntu-latest
     strategy:
